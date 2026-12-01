@@ -1,0 +1,67 @@
+:- module(explain, [
+    explicar/1,
+    explicar_por_que_no/1,
+    probar/2,
+    mostrar_arbol/1
+]).
+
+:- use_module('knowledge/hardware').
+:- use_module('knowledge/sintomas').
+explicar(Causa) :-
+    findall(S, (falla_por_sintoma(S, Causa), sintoma(S)), Soporte),
+    ( Soporte = [] ->
+        format('~n[?] No hay evidencia a favor de ~w.~n', [Causa])
+    ;
+        format('~n[?] ¿Por qué ~w?~n', [Causa]),
+        format('    Porque se observan los síntomas:~n'),
+        forall(member(S, Soporte), format('      - ~w~n', [S]))
+    ).
+
+
+explicar_por_que_no(Causa) :-
+    findall(S, falla_por_sintoma(S, Causa), Indicativos),
+    findall(S, (member(S, Indicativos), sintoma(S)), Presentes),
+    findall(S, (member(S, Indicativos), \+ sintoma(S)), Ausentes),
+    ( Presentes == [] ->
+        format('[?] ~w No entra al diagnóstico: ninguno de sus síntomas indicativos (~w) fue reportado.~n',
+               [Causa, Indicativos])
+    ;
+        format('[?] ~w Si entra al diagnóstico (presente: ~w).~n',
+               [Causa, Presentes])
+    ),
+    ( Ausentes == [] -> true
+    ; format('    Síntomas que lo reforzarían si aparecieran: ~w~n', [Ausentes])
+    ).
+
+
+% meta intérprete mínimo SLD con árbol de prueba
+%probar(+Goal, -Arbol)
+% Arbol ::= true | (Arbol, Arbol) | probado(Goal, Cuerpo, Arbol)
+probar(true, true) :- !.
+probar((A, B), (TA, TB)) :- !,
+    probar(A, TA),
+    probar(B, TB).
+probar(Goal, probado(Goal, Cuerpo, SubArbol)) :-
+    clause(Goal, Cuerpo),
+    probar(Cuerpo, SubArbol).
+
+% imprimir el arbol con indentacion
+
+mostrar_arbol(Arbol) :- mostrar_arbol(Arbol, 0).
+
+mostrar_arbol(true, _) :- !.
+mostrar_arbol((A, B), N) :- !,
+    mostrar_arbol(A, N),
+    mostrar_arbol(B, N).
+mostrar_arbol(probado(Goal, Cuerpo, Sub), N) :-
+    indent(N),
+    ( Cuerpo == true ->
+        format('~w  (hecho)~n', [Goal])
+    ;
+        format('~w :-~n', [Goal]),
+        N2 is N + 1,
+        mostrar_arbol(Sub, N2)
+    ).
+
+indent(0) :- !.
+indent(N) :- N > 0, write('    '), N1 is N - 1, indent(N1).
