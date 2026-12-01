@@ -43,3 +43,22 @@ diagnostico(Causas) :-
         diagnostico_ordenado([PrimeraCausa|_]),
         format('~nCausa más prioritaria: ~w~n', [PrimeraCausa]),
         guiar_reparacion(PrimeraCausa).
+
+        %regla que el intérprete puede rastrear para atras de forma limpia
+        % (falla/1 va directo a causa/3 y produce un árbol trivial).
+        sospecha(Causa) :-
+            falla_por_sintoma(S, Causa),
+            sintoma(S).
+        
+        % Conveniencia para la demo
+        explicar_diagnostico :-
+            diagnostico_ordenado(Causas),
+            forall(member(C, Causas), explicar(C)).
+        
+        arbol_de(Goal) :-
+            ( probar(Goal, Arbol) ->
+                mostrar_arbol(Arbol)
+            ;
+                format('No se pudo probar ~w~n', [Goal])
+            ).
+        
