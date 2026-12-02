@@ -1,5 +1,6 @@
 :- use_module('knowledge/hardware').
-:- use_module('knowledge/sintomas').
+:- use_module('knowledge/Sintoms').
+:- use_module(explain).
 
 % diagnostico basico incio
 diagnostico(Causas) :-

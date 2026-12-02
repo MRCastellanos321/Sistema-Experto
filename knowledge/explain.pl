@@ -6,7 +6,7 @@
 ]).
 
 :- use_module('knowledge/hardware').
-:- use_module('knowledge/sintomas').
+:- use_module('knowledge/Sintoms').
 explicar(Causa) :-
     findall(S, (falla_por_sintoma(S, Causa), sintoma(S)), Soporte),
     ( Soporte = [] ->

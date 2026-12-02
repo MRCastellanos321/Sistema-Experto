@@ -1,4 +1,4 @@
-:- module(hardware, [causa/3, falla/1]).
+:- module(hardware, [ causa/3, falla/1, reparacion/2, prioridad/2, severidad_de/2 ]).
 
 % causa(nombre, costeEstimado, grave)
 causa(fuente_de_poder, 200, alta).
@@ -9,6 +9,14 @@ causa(memoria_ram, 80, media).
 % una causa es una falla potencial.
 falla(Causa) :-
     causa(Causa, _, _).
+
+prioridad(alta,  3).
+prioridad(media, 2).
+prioridad(baja,  1).
+
+severidad_de(Causa, Prioridad) :-
+    causa(Causa, _, Sev),
+    prioridad(Sev, Prioridad).
 
 reparacion(fuente_de_poder, [
     'Apaga y desconecta el equipo'

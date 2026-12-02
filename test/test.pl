@@ -24,4 +24,28 @@ test(ranking_desempata_por_coste) :-
 test(reparacion_existe_para_cada_causa) :-
     forall(causa(C, _, _), reparacion(C, _)).
 
+%  fuente_de_poder tiene 3 síntomas presentes
+test(explicar_tiene_soporte) :-
+    findall(S, (falla_por_sintoma(S, fuente_de_poder), sintoma(S)), Soporte),
+    assertion(length(Soporte, 3)).
+
+% Por qué no cable de poder no tiene ningun sintoma indicativo
+test(por_que_no_sin_indicativos) :-
+    findall(S, falla_por_sintoma(S, cable_de_poder), Indicativos),
+    assertion(Indicativos == []).
+
+% por que no reforzado fuente depoder detecta olorn a quemado ausente
+test(por_que_no_detecta_ausente) :-
+    findall(S, (falla_por_sintoma(S, fuente_de_poder), \+ sintoma(S)), Ausentes),
+    assertion(member(olor_a_quemado, Ausentes)).
+
+% Meta intérprete: probar/2 produce un arbol con clause/2
+test(meta_interprete_produce_arbol) :-
+    probar(sospecha(fuente_de_poder), Arbol),
+    Arbol = probado(sospecha(fuente_de_poder), _, _).
+
+% Meta interprete: falla/1 tambien se puede rastrear
+test(meta_interprete_falla) :-
+    probar(falla(fuente_de_poder), probado(falla(fuente_de_poder), _, _)).
+
 :- end_tests(diagnostico).
