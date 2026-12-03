@@ -3,12 +3,16 @@
     entrevistar/1,
     diagnostico_interactivo/1,
     reiniciar_sesion/0,
-    resumen_respuestas/0
+    resumen_respuestas/0,
+    sintoma_confirmado/1,
+    sintoma_descartado/1,
+    sintoma_desconocido/1,
+    sintoma_reportado/2
 ]).
 
-:- use_module('knowledge/sintomas').
+:- use_module('knowledge/Sintoms').
 :- use_module('knowledge/hardware').
-:- use_module(load).
+
 
 %Lógica de tres valores
 % sintoma/1 ahora es el síntoma está confirmado como presente
@@ -45,10 +49,8 @@ diagnostico_interactivo(Causas) :-
     findall(C, (sintoma_reportado(S, si), falla_por_sintoma(S, C)), Cs),
     sort(Cs, Causas).
 
-%Reset de sesión
 reiniciar_sesion :-
-    retractall(sintoma_reportado(_, _)).
-
+    retractall(sintomas:sintoma_reportado(_, _)).
 % Resumen legible
 resumen_respuestas :-
     format('~n=== Resumen de respuestas ===~n'),

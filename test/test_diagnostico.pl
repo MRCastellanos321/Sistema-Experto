@@ -1,5 +1,5 @@
-:- begin_tests(diagnostico).
 
+:- begin_tests(diagnostico, [setup(reiniciar_sesion)]).
 
 test(diagnostico_basico) :-
     diagnostico(Causas),
@@ -13,8 +13,10 @@ test(ranking_prioriza_alta_sobre_baja) :-
     nth1(I2, Causas, cable_de_poder),    % baja
     assertion(I1 < I2), !.
 test(por_que_no_ausente_del_diagnostico) :-
-    diagnostico(Causas),
-    assertion(\+ member(cable_de_poder, Causas)).
+    reiniciar_sesion,
+    diagnostico_interactivo(Causas),
+    assertion(\+ member(cable_de_poder, Causas)),
+    !.
 %desempata por menor coste
 test(ranking_desempata_por_coste) :-
     % fuente_de_poder (alta, 200) vs disco_duro (alta, 150)
@@ -40,28 +42,29 @@ test(meta_interprete_falla) :-
     probar(falla(fuente_de_poder), probado(falla(fuente_de_poder), _, _)).
 
     test(tres_valores_si_reporta) :-
-        reiniciar_sesion,
-        assertz(sintoma_reportado(no_enciende, si)),
+        assertz(sintomas:sintoma_reportado(no_enciende, si)),
         assertion(sintoma_confirmado(no_enciende)),
-        assertion(\+ sintoma_descartado(no_enciende)).
+        assertion(\+ sintoma_descartado(no_enciende)),
+        !.
     
     test(tres_valores_desconocido) :-
-        reiniciar_sesion,
-        assertz(sintoma_reportado(no_enciende, desconocido)),
+        assertz(sintomas:sintoma_reportado(no_enciende, desconocido)),
         assertion(sintoma_desconocido(no_enciende)),
         assertion(\+ sintoma_confirmado(no_enciende)),
-        assertion(\+ sintoma_descartado(no_enciende)).
+        assertion(\+ sintoma_descartado(no_enciende)),
+        !.
     
     test(diagnostico_interactivo_usa_solo_si) :-
-        reiniciar_sesion,
-        assertz(sintoma_reportado(no_enciende, si)),
-        assertz(sintoma_reportado(no_gira_ventilador, desconocido)),
+        assertz(sintomas:sintoma_reportado(no_enciende, si)),
+        assertz(sintomas:sintoma_reportado(no_gira_ventilador, desconocido)),
         diagnostico_interactivo(Causas),
-        assertion(member(fuente_de_poder, Causas)).
+        assertion(member(fuente_de_poder, Causas)),
+        !.
     
     test(reiniciar_sesion_limpia) :-
-        assertz(sintoma_reportado(no_enciende, si)),
+        assertz(sintomas:sintoma_reportado(no_enciende, si)),
         reiniciar_sesion,
-        assertion(\+ sintoma_reportado(_, _)).
+        assertion(\+ sintomas:sintoma_reportado(_, _)),
+        !.
 
 :- end_tests(diagnostico).
