@@ -51,6 +51,7 @@ diagnostico_interactivo(Causas) :-
 
 reiniciar_sesion :-
     retractall(sintomas:sintoma_reportado(_, _)).
+
 % Resumen legible
 resumen_respuestas :-
     format('~n=== Resumen de respuestas ===~n'),
