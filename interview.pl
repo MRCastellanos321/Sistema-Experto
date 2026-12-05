@@ -11,7 +11,7 @@
     guardar_sesion/0,
     guardar_sesion/1,
     cargar_sesion/0,
-    cargar_sesion/1,
+    cargar_sesion/1
 ]).
 
 :- use_module('knowledge/Sintoms').
