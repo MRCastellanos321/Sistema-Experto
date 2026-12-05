@@ -7,7 +7,11 @@
     sintoma_confirmado/1,
     sintoma_descartado/1,
     sintoma_desconocido/1,
-    sintoma_reportado/2
+    sintoma_reportado/2,
+    guardar_sesion/0,
+    guardar_sesion/1,
+    cargar_sesion/0,
+    cargar_sesion/1,
 ]).
 
 :- use_module('knowledge/Sintoms').
@@ -57,3 +61,41 @@ resumen_respuestas :-
     format('~n=== Resumen de respuestas ===~n'),
     forall(sintoma_reportado(S, R),
            format('  ~w -> ~w~n', [S, R])).
+
+           guardar_sesion :- guardar_sesion('sesion.pl').
+
+           guardar_sesion(Archivo) :-
+               setup_call_cleanup(
+                   open(Archivo, write, Out),
+                   volcar_sintomas(Out),
+                   close(Out)
+               ),
+               format('Sesión guardada en ~w~n', [Archivo]).
+           
+           volcar_sintomas(Out) :-
+               forall(sintomas:sintoma_reportado(S, R),
+                      format(Out, 'sintoma_reportado(~q, ~q).~n', [S, R])).
+           
+           cargar_sesion :- cargar_sesion('sesion.pl').
+           
+           cargar_sesion(Archivo) :-
+               (   exists_file(Archivo)
+               ->  setup_call_cleanup(
+                       open(Archivo, read, In),
+                       leer_sintomas(In),
+                       close(In)
+                   ),
+                   format('Sesión cargada desde ~w~n', [Archivo])
+               ;   format('No existe el archivo ~w~n', [Archivo]),
+                   fail
+               ).
+           
+           leer_sintomas(In) :-
+               read(In, Term),
+               (   Term == end_of_file
+               ->  true
+               ;   Term = sintoma_reportado(S, R)
+               ->  assertz(sintomas:sintoma_reportado(S, R)),
+                   leer_sintomas(In)
+               ;   leer_sintomas(In)     % ignora líneas que no matcheen
+               ).

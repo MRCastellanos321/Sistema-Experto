@@ -2,6 +2,7 @@
 :- use_module('knowledge/Sintoms').
 :- use_module('knowledge/explain').
 :- use_module(interview).
+
 % diagnostico basico incio
 diagnostico(Causas) :-
     findall(C, (sintoma(S), falla_por_sintoma(S, C)), Cs),

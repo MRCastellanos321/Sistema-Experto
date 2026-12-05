@@ -1,10 +1,12 @@
+
 :- module(explain, [
     explicar/1,
     explicar_por_que_no/1,
+    explicar_con_certeza/1,  
     probar/2,
     mostrar_arbol/1
 ]).
-
+:- use_module(certeza).
 :- use_module('knowledge/hardware').
 :- use_module('knowledge/Sintoms').
 explicar(Causa) :-
@@ -65,3 +67,19 @@ mostrar_arbol(probado(Goal, Cuerpo, Sub), N) :-
 
 indent(0) :- !.
 indent(N) :- N > 0, write('    '), N1 is N - 1, indent(N1).
+
+explicar_con_certeza(Causa) :-
+    certeza_de(Causa, Factor),
+    format('~n[?] ¿Por qué ~w? (certeza: ~2f)~n', [Causa, Factor]),
+    findall(Fi-Sintomas,
+            ( regla(Causa, Sintomas, Fi),
+              regla_dispara(Sintomas) ),
+            Reglas),
+    (   Reglas = []
+    ->  format('    Ninguna regla activa.~n')
+    ;   forall(member(Fi-Sintomas, Reglas),
+               format('    * confianza ~2f vía ~w~n', [Fi, Sintomas]))
+    ).
+
+regla_dispara(Sintomas) :-
+    forall(member(S, Sintomas), sintomas:sintoma_reportado(S, si)).
