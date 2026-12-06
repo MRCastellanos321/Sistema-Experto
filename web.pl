@@ -20,19 +20,53 @@
 :- http_handler(root(reportar),    handle_reportar,    []).
 :- http_handler(root(reset),       handle_reset,       []).
 
+iniciar_servidor(Puerto) :-
+    http_server(http_dispatch, [port(Puerto)]),
+    assertz(servidor_activo(Puerto)),
+    format('Servidor en http://localhost:~w/~n', [Puerto]).
+
+detener_servidor :-
+    retract(servidor_activo(Puerto)), !,
+    http_stop_server(Puerto, []),
+    format('Servidor detenido~n').
+detener_servidor :-
+    format('No hay servidor activo~n').
+
 handle_index(_Request) :-
-   
+    reply_html_page(
+        title('Diagnóstico de PC'),
+        [ h1('Sistema Experto de Diagnóstico de PC'),
+          p('Endpoints:'),
+          ul([ li('GET  /sintomas   — lista de síntomas'),
+               li('GET  /diagnostico — diagnóstico actual con certezas'),
+               li('POST /reportar   — {"sintoma":"...","valor":"si|no|desconocido"}'),
+               li('POST /reset      — reinicia sesión') ])
+        ]).
 
 handle_sintomas(_Request) :-
     findall(S, sintoma(S), Lista),
     reply_json_dict(_{sintomas: Lista}).
 
 handle_diagnostico(_Request) :-
-   
+    diagnostico_con_certeza(Pares),
+    findall(_{causa: C, certeza: F, severidad: Sev, coste: Coste},
+            ( member(C-F, Pares), causa(C, Coste, Sev) ),
+            Resultado),
     reply_json_dict(_{diagnostico: Resultado}).
 
 handle_reportar(Request) :-
-  
+    http_read_json_dict(Request, Dict),
+    get_dict(sintoma, Dict, SintomaStr),
+    get_dict(valor,   Dict, ValorStr),
+    atom_string(Sintoma, SintomaStr),
+    atom_string(Valor,   ValorStr),
+    (   memberchk(Valor, [si, no, desconocido])
+    ->  assertz(sintomas:sintoma_reportado(Sintoma, Valor)),
+        reply_json_dict(_{ok: true, sintoma: Sintoma, valor: Valor})
+    ;   reply_json_dict(_{ok: false, error: "valor debe ser si|no|desconocido"},
+                         [status(400)])
+    ).
+
 handle_reset(_Request) :-
     reiniciar_sesion,
     reply_json_dict(_{ok: true, mensaje: "sesión reiniciada"}).
