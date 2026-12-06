@@ -1,6 +1,0 @@
-gitignore
-*.log
-*.swp
-*~
-.DS_Store
-sesion.pl  # Archivo de persistencia de estado

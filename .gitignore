@@ -1,2 +1,9 @@
-sesion.pl
+gitignore
+# Prolog
+*.log
+*.swp
+*~
+.DS_Store
+
+# Estado de sesión
 sesion*.pl
