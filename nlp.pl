@@ -1,0 +1,81 @@
+prolog
+:- module(nlp, [
+    parsear_oracion/2,
+    reportar_desde_texto/1,
+    reportar_desde_texto/2,
+]).
+
+:- use_module(library(dcg/basics), [blanks//0, string//1]).
+
+%tokens que el parser reconoce
+%artículos conectores y negación que estan en lenguaje natural y se consumen en l flujo
+articulo --> [la]  ; [el]  ; [las]  ; [los]  ; [mi]  ; [una]  ; [un].
+conector --> [y]   ; [e]   ; [,]    ; [;].
+negacion --> [no]  ; [tampoco].
+
+%DCG que reconoce el síntoma
+sintoma(no_enciende) -->
+    negacion, [prende] ; negacion, [enciende] ; negacion, [arranca].
+sintoma(no_enciende) -->
+    articulo, [laptop], negacion, [prende].
+sintoma(no_enciende) -->
+    articulo, [máquina], negacion, [prende].
+sintoma(no_enciende) -->
+    articulo, [computadora], negacion, [enciende].
+sintoma(no_enciende) -->
+    articulo, [pc], negacion, [arranca].
+
+sintoma(no_gira_ventilador) -->
+    articulo, [ventilador], negacion, [gira].
+
+sintoma(no_hay_luz_encendida) -->
+    negacion, [hay], [luz].
+sintoma(no_hay_luz_encendida) -->
+    [sin], [luz].
+
+sintoma(enciende_pero_no_da_video) -->
+    [enciende], [pero], negacion, [da], [video].
+sintoma(enciende_pero_no_da_video) -->
+    [prende], [pero], [no], [video].
+
+sintoma(olor_a_quemado) -->
+    [hay], [olor], [a], [quemado].
+sintoma(olor_a_quemado) -->
+    [huele], [a], [quemado].
+
+% oracion secuencia de síntomas unidos por conectores
+oracion([S|Ss]) -->
+    sintoma(S),
+    resto_oracion(Ss).
+
+resto_oracion([]) --> [].
+resto_oracion(Ss) -->
+    conector, sintoma(S),
+    resto_oracion(RestoSs),
+    { Ss = [S|RestoSs] }.
+resto_oracion(Ss) -->
+    conector,               %conector suelto (coma, "y" antes de nada)
+    resto_oracion(Ss).
+
+% parsear_oracion(+String, -Sintomas)
+% tokeniza y aplica el DCG
+parsear_oracion(Texto, Sintomas) :-
+    atom_string(TextoAtom, Texto),
+    atomic_list_concat(Tokens, ' ', TextoAtom),
+    phrase(oracion(Sintomas), Tokens),
+    Sintomas \= [].
+
+% reportar_desde_texto es la que parsea y manda a la sesión
+reportar_desde_texto(Texto) :-
+    reportar_desde_texto(Texto, Sintomas),
+    forall(member(S, Sintomas),
+           assertz(sintomas:sintoma_reportado(S, si))),
+    format('~nReportados desde texto: ~w~n', [Sintomas]).
+
+reportar_desde_texto(Texto, Sintomas) :-
+    parsear_oracion(Texto, Sintomas).
+
+% Ejemplos para demo
+oracion_de_ejemplo('la máquina no prende y el ventilador no gira').
+oracion_de_ejemplo('no hay luz y hay olor a quemado').
+oracion_de_ejemplo('enciende pero no da video').

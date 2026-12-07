@@ -9,6 +9,7 @@ sintoma(no_enciende).
 sintoma(no_gira_ventilador).
 sintoma(no_hay_luz_encendida).
 sintoma(enciende_pero_no_da_video).
+sintoma(olor_a_quemado).
 % regla(Causa, [SintomasRequeridos], Confianza entre (0,1])  esto va a ser para que pueda decir q tan seguro esta de algo
 % Confianza ∈ (0,1]. Una regla dispara solo si TODOS sus síntomas están 'si'.
 regla(fuente_de_poder, [no_enciende, no_gira_ventilador, no_hay_luz_encendida], 0.90).

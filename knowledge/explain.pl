@@ -11,7 +11,7 @@
 :- use_module('knowledge/hardware').
 :- use_module('knowledge/Sintoms').
 explicar(Causa) :-
-    findall(S, (falla_por_sintoma(S, Causa), sintoma(S)), Soporte),
+    findall(S, (falla_por_sintoma(S, Causa), sintoma_reportado(S, si)), Soporte),
     ( Soporte = [] ->
         format('~n[?] No hay evidencia a favor de ~w.~n', [Causa])
     ;

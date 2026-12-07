@@ -3,9 +3,15 @@
 :- use_module('knowledge/explain').
 :- use_module(interview).
 :- use_module(certeza).
+:- use_module(nlp).
+
+parsear_oracion/2,
+    reportar_desde_texto/1,
+    reportar_desde_texto/2,
+
 % diagnostico basico incio
 diagnostico(Causas) :-
-    findall(C, (sintoma(S), falla_por_sintoma(S, C)), Cs),
+    findall(C, (sintoma_reportado(S, si), falla_por_sintoma(S, C)), Cs),
     sort(Cs, Causas).
 
     diagnostico_ordenado(CausasOrdenadas) :-
