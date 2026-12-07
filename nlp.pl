@@ -3,6 +3,7 @@ prolog
     parsear_oracion/2,
     reportar_desde_texto/1,
     reportar_desde_texto/2,
+    oracion_de_ejemplo/1
 ]).
 
 :- use_module(library(dcg/basics), [blanks//0, string//1]).
@@ -10,7 +11,7 @@ prolog
 %tokens que el parser reconoce
 %artículos conectores y negación que estan en lenguaje natural y se consumen en l flujo
 articulo --> [la]  ; [el]  ; [las]  ; [los]  ; [mi]  ; [una]  ; [un].
-conector --> [y]   ; [e]   ; [,]    ; [;].
+conector --> [y]   ; [e]   ; [',']    ; [;].
 negacion --> [no]  ; [tampoco].
 
 %DCG que reconoce el síntoma

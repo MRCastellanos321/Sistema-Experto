@@ -160,5 +160,27 @@ test(guardar_y_cargar_sesion) :-
         catch(delete_file(Archivo), _, true)
     ),
     !.
+%para el nlp
+    test(parsear_oracion_simple) :-
+        parsear_oracion('la compu no prende', Sintomas),
+        assertion(Sintomas == [no_enciende]),
+        !.
+    
+    test(parsear_oracion_compuesta) :-
+        parsear_oracion('la compu no prende y el ventilador no gira', Sintomas),
+        assertion(member(no_enciende, Sintomas)),
+        assertion(member(no_gira_ventilador, Sintomas)),
+        !.
+    
+    test(parsear_oracion_ignora_conectores) :-
+        parsear_oracion('enciende pero no da video', Sintomas),
+        assertion(Sintomas == [enciende_pero_no_da_video]),
+        !.
+    
+    test(reportar_desde_texto_integra_con_sesion) :-
+        reportar_desde_texto('no hay luz y hay olor a quemado'),
+        assertion(sintomas:sintoma_reportado(no_hay_luz_encendida, si)),
+        assertion(sintomas:sintoma_reportado(olor_a_quemado, si)),
+        !.
 
 :- end_tests(diagnostico).
