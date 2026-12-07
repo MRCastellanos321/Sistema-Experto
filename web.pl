@@ -11,6 +11,7 @@
 :- use_module(certeza).
 :- use_module('knowledge/hardware.pl').
 :- use_module('knowledge/Sintoms.pl').
+:- use_module(nlp).
 
 :- dynamic servidor_activo/1.
 
@@ -19,6 +20,7 @@
 :- http_handler(root(sintomas),    handle_sintomas,    []).
 :- http_handler(root(reportar),    handle_reportar,    []).
 :- http_handler(root(reset),       handle_reset,       []).
+:- http_handler(root(texto), handle_texto, [method(post)]).
 
 iniciar_servidor(Puerto) :-
     http_server(http_dispatch, [port(Puerto)]),
@@ -61,12 +63,23 @@ handle_reportar(Request) :-
     atom_string(Sintoma, SintomaStr),
     atom_string(Valor,   ValorStr),
     (   memberchk(Valor, [si, no, desconocido])
-    ->  assertz(sintomas:sintoma_reportado(Sintoma, Valor)),
+    ->   retractall(sintomas:sintoma_reportado(Sintoma, _)),
+          assertz(sintomas:sintoma_reportado(Sintoma, Valor)),
         reply_json_dict(_{ok: true, sintoma: Sintoma, valor: Valor})
     ;   reply_json_dict(_{ok: false, error: "valor debe ser si|no|desconocido"},
                          [status(400)])
     ).
-
+    
+handle_texto(Request) :-
+    http_read_json_dict(Request, Dict),
+    (   get_dict(texto, Dict, Texto),
+        reportar_desde_texto(Texto, Sintomas)
+    ->  registrar_sintomas(Sintomas),
+        reply_json_dict(_{ok: true, sintomas: Sintomas})
+    ;   reply_json_dict(_{ok: false, error: "no se reconoció ningún síntoma"},
+                        [status(400)])
+    ).
+    
 handle_reset(_Request) :-
     reiniciar_sesion,
     reply_json_dict(_{ok: true, mensaje: "sesión reiniciada"}).

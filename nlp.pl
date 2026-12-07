@@ -1,9 +1,9 @@
-prolog
 :- module(nlp, [
     parsear_oracion/2,
     reportar_desde_texto/1,
     reportar_desde_texto/2,
-    oracion_de_ejemplo/1
+    oracion_de_ejemplo/1,
+    registrar_sintomas/1
 ]).
 
 :- use_module(library(dcg/basics), [blanks//0, string//1]).
@@ -18,11 +18,17 @@ negacion --> [no]  ; [tampoco].
 sintoma(no_enciende) -->
     negacion, [prende] ; negacion, [enciende] ; negacion, [arranca].
 sintoma(no_enciende) -->
+    articulo, [laptop], negacion, [enciende].
+sintoma(no_enciende) -->
+    articulo, [máquina], negacion, [enciende].
+sintoma(no_enciende) -->
+    articulo, [computadora], negacion, [enciende].
+sintoma(no_enciende) -->
     articulo, [laptop], negacion, [prende].
 sintoma(no_enciende) -->
     articulo, [máquina], negacion, [prende].
 sintoma(no_enciende) -->
-    articulo, [computadora], negacion, [enciende].
+    articulo, [computadora], negacion, [prende].
 sintoma(no_enciende) -->
     articulo, [pc], negacion, [arranca].
 
@@ -66,11 +72,15 @@ parsear_oracion(Texto, Sintomas) :-
     phrase(oracion(Sintomas), Tokens),
     Sintomas \= [].
 
+% registrar_sintomas(+Sintomas) guarda cada sintoma como 'si', sin duplicar, esto es para que en la web no se mezclen y mande basura
+registrar_sintomas(Sintomas) :-
+    forall(member(S, Sintomas),
+           ( retractall(sintomas:sintoma_reportado(S, _)),
+             assertz(sintomas:sintoma_reportado(S, si)) )).
 % reportar_desde_texto es la que parsea y manda a la sesión
 reportar_desde_texto(Texto) :-
     reportar_desde_texto(Texto, Sintomas),
-    forall(member(S, Sintomas),
-           assertz(sintomas:sintoma_reportado(S, si))),
+    registrar_sintomas(Sintomas),
     format('~nReportados desde texto: ~w~n', [Sintomas]).
 
 reportar_desde_texto(Texto, Sintomas) :-

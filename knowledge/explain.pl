@@ -11,7 +11,7 @@
 :- use_module('knowledge/hardware').
 :- use_module('knowledge/Sintoms').
 explicar(Causa) :-
-    findall(S, (falla_por_sintoma(S, Causa), sintoma_reportado(S, si)), Soporte),
+    findall(S, (falla_por_sintoma(S, Causa), sintomas:sintoma_reportado(S, si)), Soporte),
     ( Soporte = [] ->
         format('~n[?] No hay evidencia a favor de ~w.~n', [Causa])
     ;
@@ -23,8 +23,8 @@ explicar(Causa) :-
 
 explicar_por_que_no(Causa) :-
     findall(S, falla_por_sintoma(S, Causa), Indicativos),
-    findall(S, (member(S, Indicativos), sintoma(S)), Presentes),
-    findall(S, (member(S, Indicativos), \+ sintoma(S)), Ausentes),
+    findall(S, (member(S, Indicativos), sintomas:sintoma_reportado(S, si)), Presentes),
+    findall(S, (member(S, Indicativos), \+ sintomas:sintoma_reportado(S, si)), Ausentes),
     ( Presentes == [] ->
         format('[?] ~w No entra al diagnóstico: ninguno de sus síntomas indicativos (~w) fue reportado.~n',
                [Causa, Indicativos])

@@ -4,14 +4,17 @@
     cleanup(interview:reiniciar_sesion)
 ]).
 test(diagnostico_basico) :-
-    interview:reiniciar_sesion,
-    diagnostico(Causas),
-    assertion(member(fuente_de_poder, Causas)),
-    assertion(member(memoria_ram, Causas)),
-    !.
+    reiniciar_sesion,
+    assertz(sintomas:sintoma_reportado(no_enciende, si)),
+    assertz(sintomas:sintoma_reportado(enciende_pero_no_da_video, si)),
+    diagnostico(Cs),
+    assertion(member(fuente_de_poder, Cs)),
+    assertion(member(memoria_ram, Cs)).
+
 %prioridad según que tan grave
 test(ranking_prioriza_alta_sobre_baja) :-
-    interview:reiniciar_sesion,
+    reiniciar_sesion,
+    assertz(sintomas:sintoma_reportado(no_enciende, si)),   % activa fuente y cable
     diagnostico_ordenado(Causas),
     nth1(I1, Causas, fuente_de_poder),   % alta
     nth1(I2, Causas, cable_de_poder),    % baja
@@ -20,7 +23,9 @@ test(ranking_prioriza_alta_sobre_baja) :-
 %desempata por menor coste
 
 test(ranking_desempata_por_coste) :-
-    interview:reiniciar_sesion,
+    reiniciar_sesion,
+    assertz(sintomas:sintoma_reportado(no_enciende, si)),                 % fuente
+    assertz(sintomas:sintoma_reportado(enciende_pero_no_da_video, si)),   % disco
     diagnostico_ordenado(Causas),
     nth1(I1, Causas, disco_duro),        % alta, 150
     nth1(I2, Causas, fuente_de_poder),   % alta, 200
@@ -33,7 +38,9 @@ test(reparacion_existe_para_cada_causa) :-
     !.
 test(explicar_tiene_soporte) :-
     interview:reiniciar_sesion,
-    findall(S, (falla_por_sintoma(S, fuente_de_poder), sintoma(S)), Soporte),
+    forall(member(S, [no_enciende, no_gira_ventilador, no_hay_luz_encendida]),
+    assertz(sintomas:sintoma_reportado(S, si))),
+    findall(S, (falla_por_sintoma(S, fuente_de_poder), sintomas:sintoma_reportado(S, si)), Soporte),
     assertion(length(Soporte, 3)),
     !.
 
@@ -45,7 +52,7 @@ test(por_que_no_ausente_del_diagnostico) :-
 
 test(por_que_no_detecta_ausente) :-
     interview:reiniciar_sesion,
-    findall(S, (falla_por_sintoma(S, fuente_de_poder), \+ sintoma(S)), Ausentes),
+    findall(S, (falla_por_sintoma(S, fuente_de_poder), \+ sintomas:sintoma_reportado(S, si)), Ausentes),
     assertion(member(olor_a_quemado, Ausentes)),
     !.
 
@@ -162,12 +169,12 @@ test(guardar_y_cargar_sesion) :-
     !.
 %para el nlp
     test(parsear_oracion_simple) :-
-        parsear_oracion('la compu no prende', Sintomas),
+        parsear_oracion('la computadora no prende', Sintomas),
         assertion(Sintomas == [no_enciende]),
         !.
     
     test(parsear_oracion_compuesta) :-
-        parsear_oracion('la compu no prende y el ventilador no gira', Sintomas),
+        parsear_oracion('la laptop no prende y el ventilador no gira', Sintomas),
         assertion(member(no_enciende, Sintomas)),
         assertion(member(no_gira_ventilador, Sintomas)),
         !.

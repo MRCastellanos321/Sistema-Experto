@@ -5,10 +5,6 @@
 :- use_module(certeza).
 :- use_module(nlp).
 
-parsear_oracion/2,
-    reportar_desde_texto/1,
-    reportar_desde_texto/2,
-
 % diagnostico basico incio
 diagnostico(Causas) :-
     findall(C, (sintoma_reportado(S, si), falla_por_sintoma(S, C)), Cs),
@@ -17,17 +13,18 @@ diagnostico(Causas) :-
     diagnostico_ordenado(CausasOrdenadas) :-
         diagnostico(Causas),
         predsort(comparar_por_severidad, Causas, CausasOrdenadas).
-    
+ 
     comparar_por_severidad(Orden, C1, C2) :-
         causa(C1, Coste1, Sev1),
         causa(C2, Coste2, Sev2),
         prioridad(Sev1, P1),
         prioridad(Sev2, P2),
-        (   P1 > P2 -> Orden = (<)           %mayor severidad primero
+        (   P1 > P2 -> Orden = (<)  %mayor severidad primero
         ;   P1 < P2 -> Orden = (>)
-        ;   compare(Orden, Coste1, Coste2)    %menor coste si se empatan
+        ;   compare(O, Coste1, Coste2),
+            ( O == (=) -> compare(Orden, C1, C2) ; Orden = O )%menor coste si se empatan
+            
         ).
-    
     mostrar_ranking :-
         diagnostico_ordenado(Causas),
         format('~n=== Diagnóstico ordenado por severidad ===~n~n'),

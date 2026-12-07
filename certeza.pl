@@ -31,8 +31,10 @@
         findall(C-F, (member(C, Cs), certeza_de(C, F), F > 0), ParesRaw),
         predsort(por_factor_desc, ParesRaw, Pares).
     
-    por_factor_desc(Orden, _C1-F1, _C2-F2) :-
-        compare(Orden, F2, F1).   % invertir para descendente
+    por_factor_desc(Orden, C1-F1, C2-F2) :-
+        compare(O, F2, F1),                 % descendente por certeza
+        (   O == (=) -> compare(Orden, C1, C2)   % empate por nombre
+        ;   Orden = O ).  % invertir para descendente
     
     %presentacion
     mostrar_ranking_certeza :-
