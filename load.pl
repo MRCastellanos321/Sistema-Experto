@@ -46,11 +46,7 @@ diagnostico(Causas) :-
         format('~nCausa más prioritaria: ~w~n', [PrimeraCausa]),
         guiar_reparacion(PrimeraCausa).
 
-        %regla que el intérprete puede rastrear para atras de forma limpia
-        % (falla/1 va directo a causa/3 y produce un árbol trivial).
-        sospecha(Causa) :-
-            falla_por_sintoma(S, Causa),
-            sintoma(S).
+     
         
         % Conveniencia para la demo
         explicar_diagnostico :-

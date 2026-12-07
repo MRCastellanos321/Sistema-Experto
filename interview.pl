@@ -19,6 +19,7 @@
 
 %Lógica de tres valores
 % sintoma/1 ahora es el síntoma está confirmado como presente
+
 sintoma_confirmado(S) :-
     sintomas:sintoma_reportado(S, si).
 
@@ -31,8 +32,6 @@ sintoma_desconocido(S) :-
 preguntar_sintoma(S) :-
     sintomas:sintoma_reportado(S, _), !.       
 
-preguntar_sintoma(S) :-
-    sintoma_reportado(S, _), !. 
 preguntar_sintoma(S) :-
     format('~n¿~w? (s = sí / n = no / ? = no sé): ', [S]),
     read(Resp),

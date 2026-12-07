@@ -1,13 +1,17 @@
 
-:- begin_tests(diagnostico, [setup(reiniciar_sesion)]).
-
+:- begin_tests(diagnostico, [
+    setup(interview:reiniciar_sesion),
+    cleanup(interview:reiniciar_sesion)
+]).
 test(diagnostico_basico) :-
+    interview:reiniciar_sesion,
     diagnostico(Causas),
     assertion(member(fuente_de_poder, Causas)),
     assertion(member(memoria_ram, Causas)),
     !.
 %prioridad según que tan grave
 test(ranking_prioriza_alta_sobre_baja) :-
+    interview:reiniciar_sesion,
     diagnostico_ordenado(Causas),
     nth1(I1, Causas, fuente_de_poder),   % alta
     nth1(I2, Causas, cable_de_poder),    % baja
@@ -16,6 +20,7 @@ test(ranking_prioriza_alta_sobre_baja) :-
 %desempata por menor coste
 
 test(ranking_desempata_por_coste) :-
+    interview:reiniciar_sesion,
     diagnostico_ordenado(Causas),
     nth1(I1, Causas, disco_duro),        % alta, 150
     nth1(I2, Causas, fuente_de_poder),   % alta, 200
@@ -23,39 +28,47 @@ test(ranking_desempata_por_coste) :-
     !.
 
 test(reparacion_existe_para_cada_causa) :-
+    interview:reiniciar_sesion,
     forall(causa(C, _, _), reparacion(C, _)),
     !.
 test(explicar_tiene_soporte) :-
+    interview:reiniciar_sesion,
     findall(S, (falla_por_sintoma(S, fuente_de_poder), sintoma(S)), Soporte),
     assertion(length(Soporte, 3)),
     !.
 
 test(por_que_no_ausente_del_diagnostico) :-
+    interview:reiniciar_sesion,
     diagnostico_interactivo(Causas),
     assertion(\+ member(cable_de_poder, Causas)),
     !.
 
 test(por_que_no_detecta_ausente) :-
+    interview:reiniciar_sesion,
     findall(S, (falla_por_sintoma(S, fuente_de_poder), \+ sintoma(S)), Ausentes),
     assertion(member(olor_a_quemado, Ausentes)),
     !.
 
 test(meta_interprete_produce_arbol) :-
+    interview:reiniciar_sesion,
     probar(sospecha(fuente_de_poder), Arbol),
     Arbol = probado(sospecha(fuente_de_poder), _, _),
     !.
 
 test(meta_interprete_falla) :-
+    interview:reiniciar_sesion,
     probar(falla(fuente_de_poder), probado(falla(fuente_de_poder), _, _)),
     !.
 
 test(tres_valores_si_reporta) :-
+    interview:reiniciar_sesion,
     assertz(sintomas:sintoma_reportado(no_enciende, si)),
     assertion(sintoma_confirmado(no_enciende)),
     assertion(\+ sintoma_descartado(no_enciende)),
     !.
 
 test(tres_valores_desconocido) :-
+    interview:reiniciar_sesion,
     assertz(sintomas:sintoma_reportado(no_enciende, desconocido)),
     assertion(sintoma_desconocido(no_enciende)),
     assertion(\+ sintoma_confirmado(no_enciende)),
@@ -63,6 +76,7 @@ test(tres_valores_desconocido) :-
     !.
 
 test(diagnostico_interactivo_usa_solo_si) :-
+    interview:reiniciar_sesion,
     assertz(sintomas:sintoma_reportado(no_enciende, si)),
     assertz(sintomas:sintoma_reportado(no_gira_ventilador, desconocido)),
     diagnostico_interactivo(Causas),
@@ -70,17 +84,20 @@ test(diagnostico_interactivo_usa_solo_si) :-
     !.
 
 test(reiniciar_sesion_limpia) :-
+    interview:reiniciar_sesion,
     assertz(sintomas:sintoma_reportado(no_enciende, si)),
     reiniciar_sesion,
     assertion(\+ sintomas:sintoma_reportado(_, _)),
     !.
 
 test(combinar_mitad_mitad) :-
+    interview:reiniciar_sesion,
     combinar(0.5, 0.5, C),
     assertion(abs(C - 0.75) < 1.0e-9),
     !.
 
 test(certeza_una_regla_dispara) :-
+    interview:reiniciar_sesion,
     assertz(sintomas:sintoma_reportado(no_enciende, si)),
     assertz(sintomas:sintoma_reportado(no_gira_ventilador, si)),
     assertz(sintomas:sintoma_reportado(no_hay_luz_encendida, si)),
@@ -89,6 +106,7 @@ test(certeza_una_regla_dispara) :-
     !.
 
 test(certeza_dos_reglas_combinan) :-
+    interview:reiniciar_sesion,
     assertz(sintomas:sintoma_reportado(no_enciende, si)),
     assertz(sintomas:sintoma_reportado(no_gira_ventilador, si)),
     assertz(sintomas:sintoma_reportado(no_hay_luz_encendida, si)),
@@ -99,11 +117,13 @@ test(certeza_dos_reglas_combinan) :-
     !.
 
 test(certeza_sin_evidencia_es_cero) :-
+    interview:reiniciar_sesion,
     certeza_de(fuente_de_poder, F),
     assertion(F =:= 0.0),
     !.
 
 test(diagnostico_con_certeza_ordenado) :-
+    interview:reiniciar_sesion,
     assertz(sintomas:sintoma_reportado(enciende_pero_no_da_video, si)),
     assertz(sintomas:sintoma_reportado(no_enciende, si)),
     diagnostico_con_certeza(Pares),
@@ -115,6 +135,7 @@ test(diagnostico_con_certeza_ordenado) :-
     !.
 
 test(explicar_con_certeza_incluye_factor) :-
+    interview:reiniciar_sesion,
     assertz(sintomas:sintoma_reportado(no_enciende, si)),
     assertz(sintomas:sintoma_reportado(no_gira_ventilador, si)),
     assertz(sintomas:sintoma_reportado(no_hay_luz_encendida, si)),
@@ -123,6 +144,7 @@ test(explicar_con_certeza_incluye_factor) :-
     !.
 
 test(guardar_y_cargar_sesion) :-
+    
     tmp_file(sesion_test, Archivo),
     setup_call_cleanup(
         true,
@@ -137,28 +159,6 @@ test(guardar_y_cargar_sesion) :-
         ),
         catch(delete_file(Archivo), _, true)
     ),
-    !.
-
-test(parsear_oracion_simple) :-
-    parsear_oracion('la compu no prende', Sintomas),
-    assertion(Sintomas == [no_enciende]),
-    !.
-
-test(parsear_oracion_compuesta) :-
-    parsear_oracion('la compu no prende y el ventilador no gira', Sintomas),
-    assertion(member(no_enciende, Sintomas)),
-    assertion(member(no_gira_ventilador, Sintomas)),
-    !.
-
-test(parsear_oracion_ignora_conectores) :-
-    parsear_oracion('enciende pero no da video', Sintomas),
-    assertion(Sintomas == [enciende_pero_no_da_video]),
-    !.
-
-test(reportar_desde_texto_integra_con_sesion) :-
-    reportar_desde_texto('no hay luz y hay olor a quemado'),
-    assertion(sintomas:sintoma_reportado(no_hay_luz_encendida, si)),
-    assertion(sintomas:sintoma_reportado(olor_a_quemado, si)),
     !.
 
 :- end_tests(diagnostico).

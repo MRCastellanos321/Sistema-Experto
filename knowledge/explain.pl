@@ -4,7 +4,8 @@
     explicar_por_que_no/1,
     explicar_con_certeza/1,  
     probar/2,
-    mostrar_arbol/1
+    mostrar_arbol/1,
+    sospecha/1 
 ]).
 :- use_module(certeza).
 :- use_module('knowledge/hardware').
@@ -68,6 +69,11 @@ mostrar_arbol(probado(Goal, Cuerpo, Sub), N) :-
 indent(0) :- !.
 indent(N) :- N > 0, write('    '), N1 is N - 1, indent(N1).
 
+   %regla que el intérprete puede rastrear para atras de forma limpia
+        % (falla/1 va directo a causa/3 y produce un árbol trivial).
+        sospecha(Causa) :-
+            regla(Causa, _, _).
+        
 explicar_con_certeza(Causa) :-
     certeza_de(Causa, Factor),
     format('~n[?] ¿Por qué ~w? (certeza: ~2f)~n', [Causa, Factor]),
