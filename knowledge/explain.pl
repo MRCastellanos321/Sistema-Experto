@@ -5,7 +5,10 @@
     explicar_con_certeza/1,  
     probar/2,
     mostrar_arbol/1,
-    sospecha/1 
+    sospecha/1,
+    sospecha_activa/1,
+    arbol_sld/1
+
 ]).
 :- use_module(certeza).
 :- use_module('knowledge/hardware').
@@ -91,6 +94,64 @@ arbol_sld(Objetivo) :-
 
 resolver([], N, Q) :- !,
   mostrar_src(Q, N).
+resolver(Gs, N, Q) :-
+    mostrar_resolvente(Gs, N),
+    Gs = [G|Resto],          %  selección el de más a la izquierda
+    N1 is N + 1,
+    paso(G, Resto, N1, Q).
+
+%predefinidos (>, is, \+ ...): se ejecutan como en metaV
+paso(G, Resto, N, Q) :-
+    por_dentro(G), !,
+    (   \+ call(G)
+    ->  indent(N), format('fail   (~w es falso)~n', [G]), fail
+    ;   call(G),
+        indent(N), format('[predefinido] ~w~n', [G]),
+        resolver(Resto, N, Q)
+    ).
+%ninguna cláusula unifica con G => hoja fail
+paso(G, _, N, _) :-
+    \+ clause(G, _), !,
+    indent(N), format('fail~n'), fail.
+%una rama por cada cláusula que unifica (el retroceso recorre las demás)
+paso(G, Resto, N, Q) :-
+    functor(G, F, A), functor(H, F, A),   % H = cabeza "en blanco" del mismo predicado
+    clause(H, Cuerpo, Ref),               % variante clause/2 da variables nuevas
+    nth_clause(_, I, Ref),                % número de cláusula para la etiqueta
+    \+ \+ G = H,                          % ¿unifica? sin dejar ligaduras
+    siguiente_umg(K),
+    indent(N), format('(~w~w) ~w :- ~w~n', [F, I, H, Cuerpo]),
+    G = H,                                %aplicar el umg
+    indent(N), format('UMG~w -> ~w~n', [K, G]),
+    conj_a_lista(Cuerpo, Gs1),
+    append(Gs1, Resto, Nuevo),            %nuevo resolvente cuerpo+resto
+    resolver(Nuevo, N, Q).
+
+
+por_dentro(G) :- predicate_property(G, built_in), !.
+por_dentro(G) :- predicate_property(G, imported_from(lists)).  % member y append
+
+siguiente_umg(K) :- nb_getval(umg, K0), K is K0 + 1, nb_setval(umg, K).
+
+conj_a_lista(true, []) :- !.
+conj_a_lista((A, B), L) :- !, conj_a_lista(A, LA), conj_a_lista(B, LB), append(LA, LB, L).
+conj_a_lista(G, [G]).
+
+lista_a_conj([G], G) :- !.
+lista_a_conj([G|Gs], (G, C)) :- lista_a_conj(Gs, C).
+
+mostrar_resolvente(Gs, N) :-
+    lista_a_conj(Gs, C),
+    indent(N), format(':- ~w.~n', [C]).
+
+mostrar_src(Vars-Nombres, N) :-
+    indent(N), write('□'),
+    \+ \+ ( numbervars(Nombres, 0, _),    % las variables se escriben A, B...
+            pares(Vars, Nombres, Pares),
+            format('   SRC = {~w}~n', [Pares]) ).
+
+pares([], [], []).
+pares([V|Vs], [X|Xs], [V/X|Ps]) :- pares(Vs, Xs, Ps).
 
 
 todos_reportados([]).
