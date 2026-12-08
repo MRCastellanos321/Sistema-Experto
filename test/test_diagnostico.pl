@@ -197,5 +197,12 @@ test(guardar_y_cargar_sesion) :-
         assertion(sub_string(Salida, _, _, _, "memoria_ram")),
         assertion(sub_string(Salida, _, _, _, "fail")),
         !.
-    
+    test(razonamiento_narra_exitos_y_fallos) :-
+        reiniciar_sesion,
+        assertz(sintomas:sintoma_reportado(enciende_pero_no_da_video, si)),
+        with_output_to(string(S), razonamiento),
+        assertion(sub_string(S, _, _, _, "Éxito")),
+        assertion(sub_string(S, _, _, _, "Falla")),
+        assertion(sub_string(S, _, _, _, "memoria ram")),
+        !.
 :- end_tests(diagnostico).

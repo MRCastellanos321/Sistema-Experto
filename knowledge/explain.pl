@@ -7,7 +7,8 @@
     mostrar_arbol/1,
     sospecha/1,
     sospecha_activa/1,
-    arbol_sld/1
+    arbol_sld/1,
+    razonamiento/0
 
 ]).
 :- use_module(certeza).
@@ -99,7 +100,6 @@ resolver(Gs, N, Q) :-
     Gs = [G|Resto],          %  selección el de más a la izquierda
     N1 is N + 1,
     paso(G, Resto, N1, Q).
-
 %predefinidos (>, is, \+ ...): se ejecutan como en metaV
 paso(G, Resto, N, Q) :-
     por_dentro(G), !,
@@ -173,3 +173,55 @@ todos_reportados([S|Ss]) :-
 
 regla_dispara(Sintomas) :-
     forall(member(S, Sintomas), sintomas:sintoma_reportado(S, si)).
+
+% razonamiento para imprimirle el arbol al usuario de forma entendible
+razonamiento :-
+    findall(C-Sintomas, regla(C, Sintomas, _), Reglas),
+    length(Reglas, Total),
+    format('~n=== Cómo razonó el sistema ===~n'),
+    format('Tengo ~w reglas. Las pruebo en orden, una por una.~n', [Total]),
+    forall(nth1(I, Reglas, C-Sintomas),
+           narrar_regla(I, C, Sintomas)),
+    conclusion.
+
+narrar_regla(I, C, Sintomas) :-
+    legible(C, Causa),
+    maplist(legible, Sintomas, Textos),
+    atomic_list_concat(Textos, ', ', Lista),
+    format('~nRegla ~w: sospecho de "~w" si: ~w.~n', [I, Causa, Lista]),
+    (   revisar(Sintomas)
+    ->  format('   => Éxito: se cumple todo, "~w" es una causa posible.~n', [Causa])
+    ;   format('   => Falla: descarto esta regla y vuelvo atrás a probar la siguiente.~n')
+    ).
+
+% revisar(+Sintomas): revisa uno por uno y se corta en el primero que no se cumple
+revisar([]).
+revisar([S|Resto]) :-
+    legible(S, Texto),
+    (   sintoma_reportado(S, si)
+    ->  format('   - ¿~w? Sí, lo reportaste.~n', [Texto]),
+        revisar(Resto)
+    ;   motivo(S, Motivo),
+        format('   - ¿~w? ~w~n', [Texto, Motivo]),
+        fail
+    ).
+
+motivo(S, 'Respondiste que no.') :- sintoma_reportado(S, no), !.
+motivo(S, 'Respondiste que no sabes: sin saberlo no puedo darlo por cierto.') :-
+    sintoma_reportado(S, desconocido), !.
+motivo(_, 'No lo reportaste: lo que no sé lo tomo como falso.').
+
+conclusion :-
+    findall(C, sospecha_activa(C), Cs0),
+    sort(Cs0, Cs),
+    (   Cs == []
+    ->  format('~nConclusión: con lo que reportaste no puedo sospechar de ninguna causa.~n')
+    ;   maplist(legible, Cs, Textos),
+        atomic_list_concat(Textos, ', ', Lista),
+        format('~nConclusión: causas posibles: ~w.~n', [Lista])
+    ).
+
+% legible(+Atomo, -Texto): no_gira_ventilador -> 'no gira ventilador'
+legible(Atomo, Texto) :-
+    atomic_list_concat(Partes, '_', Atomo),
+    atomic_list_concat(Partes, ' ', Texto).
