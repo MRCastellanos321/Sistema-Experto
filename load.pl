@@ -5,6 +5,7 @@
 :- use_module(certeza).
 :- use_module(nlp).
 :- use_module(ayuda).
+:- use_module(contrafactual).
 
 
 :- initialization(bienvenida).

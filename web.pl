@@ -6,12 +6,14 @@
 :- use_module(library(http/thread_httpd)).
 :- use_module(library(http/http_dispatch)).
 :- use_module(library(http/http_json)).
-
+:- use_module(library(http/html_write)).
 :- use_module(interview).
 :- use_module(certeza).
 :- use_module('knowledge/hardware.pl').
 :- use_module('knowledge/Sintoms.pl').
 :- use_module(nlp).
+:- use_module(contrafactual).
+
 
 :- dynamic servidor_activo/1.
 
@@ -21,6 +23,7 @@
 :- http_handler(root(reportar),    handle_reportar,    []).
 :- http_handler(root(reset),       handle_reset,       []).
 :- http_handler(root(texto), handle_texto, [method(post)]).
+:- http_handler(root(contrafactual), handle_contrafactual, []).
 
 iniciar_servidor(Puerto) :-
     http_server(http_dispatch, [port(Puerto)]),
@@ -79,7 +82,24 @@ handle_texto(Request) :-
     ;   reply_json_dict(_{ok: false, error: "no se reconoció ningún síntoma"},
                         [status(400)])
     ).
-    
+handle_contrafactual(Request) :-
+    http_read_json_dict(Request, Dict),
+    get_dict(sintoma, Dict, SintomaStr),
+    get_dict(valor,   Dict, ValorStr),
+    atom_string(Sintoma, SintomaStr),
+    atom_string(Valor,   ValorStr),
+    (   memberchk(Valor, [si, no, desconocido]),
+        catch(contrafactual:y_si(Sintoma, Valor, Delta), _, fail)
+    ->  findall(D, formatear_cambio_cf(Delta, D), Cambios),
+        reply_json_dict(_{ok: true, delta: Cambios})
+    ;   reply_json_dict(_{ok: false, error: "argumentos inválidos"}, [status(400)])
+    ).
+
+formatear_cambio_cf(aparece(C-F),    _{tipo: aparece,    causa: C, antes: 0.0, despues: F}).
+formatear_cambio_cf(desaparece(C-F), _{tipo: desaparece, causa: C, antes: F,   despues: 0.0}).
+formatear_cambio_cf(cambia(C-F1,F2), _{tipo: cambia,     causa: C, antes: F1,  despues: F2}).
+formatear_cambio_cf(igual(C-F),      _{tipo: igual,      causa: C, antes: F,   despues: F}).
+
 handle_reset(_Request) :-
     reiniciar_sesion,
     reply_json_dict(_{ok: true, mensaje: "sesión reiniciada"}).

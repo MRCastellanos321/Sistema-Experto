@@ -2,14 +2,15 @@
     bienvenida/0,
     ayuda/0,
     ayuda/1,
-    sugerencias/0
-    
+    sugerencias/0,
+    sugerencias_contrafactual/0
 ]).
 
 :- use_module(library(lists), [member/2]).
 :- use_module(interview).
 :- use_module(certeza).
 :- use_module('knowledge/Sintoms').
+:- use_module(contrafactual).
 
 bienvenida :-
     format('~n~n=== Sistema Experto de Diagnóstico de PC ===~n~n'),
@@ -17,17 +18,18 @@ bienvenida :-
     format('  1) Entrevista guiada (el sistema pregunta todo):~n'),
     format('     ?- entrevistar(_).~n~n'),
     format('  2) Lenguaje natural:~n'),
-    format('     ?- reportar_desde_texto("la compu no prende").~n~n'),
+    format('     ?- reportar_desde_texto("la computadora no prende").~n~n'),
     format('  3) Síntoma por síntoma:~n'),
     format('     ?- reportar_sintoma(no_enciende, si).~n~n'),
     format('Una vez reportados los síntomas, pide:~n~n'),
     format('  ?- mostrar_ranking_certeza.       % diagnóstico con certezas~n'),
     format('  ?- explicar_con_certeza(Causa).   % por qué X~n'),
     format('  ?- explicar_por_que_no(Causa).    % qué falta para confirmar~n'),
+    format('  ?- y_si(Sintoma, Valor).          % explorar "¿y si...?"~n'),
      format('  ?- diagnosticar_con_reparacion.   % qué hacer~n~n'),
     format('Para más información:  ?- ayuda.~n'),
     format('Para un tema:   ?- ayuda(contrafactual).~n~n').
-
+    %falta contrafactual
 % Indice de ayuda
 ayuda :-
     format('~n=== AYUDA — Sistema Experto de Diagnóstico de PC ===~n~n'),
@@ -36,6 +38,7 @@ ayuda :-
     format('  diagnostico       Cómo ver el diagnóstico~n'),
     format('  explicacion       Por qué el sistema cree lo que cree~n'),
     format('  reparacion        Pasos de reparación~n'),
+    format('  contrafactual     Explorar escenarios "¿y si...?"~n'),
     format('  persistencia      Guardar / cargar sesión~n'),
     format('  web               API HTTP~n'),
     format('  ejemplo           Demo completa paso a paso~n~n').
@@ -44,7 +47,7 @@ ayuda(entrada) :-
     format('~n=== Reportar síntomas ===~n~n'),
     format('Tres formas:~n~n'),
     format('  entrevistar(_).                          % el sistema pregunta todo~n'),
-    format('  reportar_desde_texto("la compu no prende").  % NLP~n'),
+    format('  reportar_desde_texto("la computadora no prende").  % NLP~n'),
     format('  reportar_sintoma(no_enciende, si).       % granular~n~n'),
     format('Valores válidos: si | no | desconocido~n~n').
 
@@ -93,9 +96,10 @@ ayuda(ejemplo) :-
     format('?- guardar_sesion.~n~n').
 
 ayuda(Tema) :-
-    \+ member(Tema, [entrada, diagnostico, explicacion,
+    \+ member(Tema, [entrada, diagnostico, explicacion, contrafactual,
                      reparacion, persistencia, web, ejemplo]),
-    format('Tema "~w" no reconocido. Usá ?- ayuda. para el índice.~n', [Tema]).
+
+    format('Tema "~w" no reconocido. Usa ?- ayuda. para el índice.~n', [Tema]).
 
 % Sugerencias después de cada paso
 sugerencias :-
@@ -106,3 +110,40 @@ sugerencias :-
     format('  ?- diagnosticar_con_reparacion.   % qué hacer~n'),
     format('  ?- ayuda.                         % índice completo~n~n').
 
+
+    sugerencias_contrafactual :-
+        diagnostico_con_certeza(Actual),
+        findall(Sintoma, sintoma(Sintoma), Sintomas),
+        findall(Delta-Informacion-Sintoma-Valor,
+                (   member(Sintoma, Sintomas),
+                    member(Valor, [si, no, desconocido]),
+                    \+ current_valor(Sintoma, Valor),     % solo cambios reales
+                    y_si_delta_silencioso(Sintoma, Valor, Delta),
+                    informacion_total(Actual, Delta, Informacion)
+                ),
+                Candidatos),
+        predsort(por_info_desc, Candidatos, Ordenados),
+        (   Ordenados = []
+        ->  format('~nNo hay cambios informativos posibles: ya reportaste todo~n')
+        ;   length(Ordenados, Total),
+            Take is min(3, Total),
+            length(Top, Take), append(Top, _, Ordenados),
+            format('~n[?] Los cambios más informativos serían:~n~n'),
+            forall(nth1(I, Top, _-Info-Sintoma-Valor),
+                   format('  ~w. ~w = ~w    → cambia la certeza en ~2f~n',
+                          [I, Sintoma, Valor, Info]))
+        ).
+    
+    current_valor(S, V) :- sintomas:sintoma_reportado(S, V).
+    y_si_delta_silencioso(S, V, Delta) :-
+        catch(y_si(S, V, Delta), _, fail).
+    informacion_total(Actual, Delta, Info) :-
+        findall(D, (member(C-F, Actual),
+                    (   member(desaparece(C-F2), Delta), F2 = F -> D is F
+                    ;   member(aparece(C-F2), Delta), F2 = F     -> D is F
+                    ;   member(cambia(C-_, F2), Delta)            -> D is abs(F - F2)
+                    ;   D = 0.0 )),
+               Ds),
+        sum_list(Ds, Info).
+    
+    por_info_desc(Orden, _-I1-_-_, _-I2-_-_) :- compare(Orden, I2, I1).
