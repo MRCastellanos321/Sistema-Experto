@@ -11,7 +11,8 @@
     guardar_sesion/0,
     guardar_sesion/1,
     cargar_sesion/0,
-    cargar_sesion/1
+    cargar_sesion/1,
+    reportar_sintoma/2
 ]).
 
 :- use_module('knowledge/Sintoms').
@@ -97,3 +98,9 @@ resumen_respuestas :-
                    leer_sintomas(In)
                ;   leer_sintomas(In)     % ignora líneas que no matcheen
                ).
+
+ %esto es para ayudar al usuario
+reportar_sintoma(S, V) :-
+    memberchk(V, [si, no, desconocido]),
+    retractall(sintomas:sintoma_reportado(S, _)),
+    assertz(sintomas:sintoma_reportado(S, V)).           

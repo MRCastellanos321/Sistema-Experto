@@ -4,7 +4,10 @@
 :- use_module(interview).
 :- use_module(certeza).
 :- use_module(nlp).
+:- use_module(ayuda).
 
+
+:- initialization(bienvenida).
 % diagnostico basico incio
 diagnostico(Causas) :-
     findall(C, (sintoma_reportado(S, si), falla_por_sintoma(S, C)), Cs),

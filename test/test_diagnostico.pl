@@ -189,7 +189,7 @@ test(guardar_y_cargar_sesion) :-
         assertion(sintomas:sintoma_reportado(no_hay_luz_encendida, si)),
         assertion(sintomas:sintoma_reportado(olor_a_quemado, si)),
         !.
-
+%el arbol
     test(arbol_sld_muestra_exitos_y_fallos) :-
         reiniciar_sesion,
         assertz(sintomas:sintoma_reportado(enciende_pero_no_da_video, si)),

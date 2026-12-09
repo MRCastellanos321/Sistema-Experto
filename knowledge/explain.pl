@@ -174,7 +174,7 @@ todos_reportados([S|Ss]) :-
 regla_dispara(Sintomas) :-
     forall(member(S, Sintomas), sintomas:sintoma_reportado(S, si)).
 
-% razonamiento para imprimirle el arbol al usuario de forma entendible
+% razonamiento para imprimirle el arbol al usuario de forma legible
 razonamiento :-
     findall(C-Sintomas, regla(C, Sintomas, _), Reglas),
     length(Reglas, Total),
