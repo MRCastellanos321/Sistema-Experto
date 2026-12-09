@@ -39,6 +39,7 @@ ayuda :-
     format('  explicacion       Por qué el sistema cree lo que cree~n'),
     format('  reparacion        Pasos de reparación~n'),
     format('  contrafactual     Explorar escenarios "¿y si...?"~n'),
+    format('  inverso           ¿Qué necesito para diagnosticar X?~n'),
     format('  persistencia      Guardar / cargar sesión~n'),
     format('  web               API HTTP~n'),
     format('  ejemplo           Demo completa paso a paso~n~n').
@@ -95,8 +96,16 @@ ayuda(ejemplo) :-
     format('?- diagnosticar_con_reparacion.~n'),
     format('?- guardar_sesion.~n~n').
 
+ ayuda(inverso) :-
+    format('~n=== Razonamiento inverso ===~n~n'),
+    format('Dado un diagnóstico objetivo, muestra qué síntomas~n'),
+    format('debes reportar (o cambiar) para activar esa causa.~n~n'),
+    format('  que_necesito_para(fuente_de_poder, C).  % versión estructurada~n'),
+    format('  mostrar_que_necesito_para(fuente_de_poder).  % narrativa~n'),
+    format('  sugerencias_inverso.                     % causas con 1 cambio~n~n').
+
 ayuda(Tema) :-
-    \+ member(Tema, [entrada, diagnostico, explicacion, contrafactual,
+    \+ member(Tema, [entrada, diagnostico, explicacion, contrafactual, inverso,
                      reparacion, persistencia, web, ejemplo]),
 
     format('Tema "~w" no reconocido. Usa ?- ayuda. para el índice.~n', [Tema]).

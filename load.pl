@@ -6,7 +6,7 @@
 :- use_module(nlp).
 :- use_module(ayuda).
 :- use_module(contrafactual).
-
+:- use_module(inverso).
 
 :- initialization(bienvenida).
 % diagnostico basico incio

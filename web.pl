@@ -13,6 +13,7 @@
 :- use_module('knowledge/Sintoms.pl').
 :- use_module(nlp).
 :- use_module(contrafactual).
+:- use_module(inverso).
 
 
 :- dynamic servidor_activo/1.
@@ -24,6 +25,7 @@
 :- http_handler(root(reset),       handle_reset,       []).
 :- http_handler(root(texto), handle_texto, [method(post)]).
 :- http_handler(root(contrafactual), handle_contrafactual, []).
+:- http_handler(root(necesito_para), handle_necesito_para, []).
 
 iniciar_servidor(Puerto) :-
     http_server(http_dispatch, [port(Puerto)]),
@@ -93,6 +95,18 @@ handle_contrafactual(Request) :-
     ->  findall(D, formatear_cambio_cf(Delta, D), Cambios),
         reply_json_dict(_{ok: true, delta: Cambios})
     ;   reply_json_dict(_{ok: false, error: "argumentos inválidos"}, [status(400)])
+    ).
+handle_necesito_para(Request) :-
+    http_read_json_dict(Request, Dict),
+    get_dict(causa, Dict, CausaStr),
+    atom_string(Causa, CausaStr),
+    (   catch(inverso:que_necesito_para(Causa, Cambios), _, fail)
+    ->  findall(_{sintoma: S, actual: A, necesario: N},
+                member(cambio(S, A, N), Cambios),
+                CambiosJSON),
+        reply_json_dict(_{ok: true, causa: Causa, cambios: CambiosJSON})
+    ;   reply_json_dict(_{ok: false, error: "causa desconocida o sin reglas"},
+                         [status(400)])
     ).
 
 formatear_cambio_cf(aparece(C-F),    _{tipo: aparece,    causa: C, antes: 0.0, despues: F}).

@@ -2,16 +2,16 @@
 
 :- module(inverso, [
     que_necesito_para/2,
-    mostrar_que_necesito_para/1
+    mostrar_que_necesito_para/1,
+    sugerencias_contrafactual/0
 ]).
 
 :- use_module(certeza).
 :- use_module('knowledge/hardware').
 :- use_module('knowledge/Sintoms').
 
-
 %dado un diagnóstico que quieres obtener, encuentra el conjunto minimo de cambios en los síntomas reportados que activan al menos una regla
-% de causa con certeza > umbral para q se obtenga
+% de causa con certeza >= umbral para q se obtenga
 que_necesito_para(Causa, Cambios) :-
     findall(CambiosPropuesta,
             ( propuesta(Causa, CambiosPropuesta),
@@ -55,13 +55,24 @@ restaurar_todos(Pares) :-
            -> assertz(sintomas:sintoma_reportado(S, Actual))
            ; true )).
 
+%para descartar propuestas que contengan a otras pq eso implica que son mas grandes
 minimales(Soluciones, Minimales) :-
-%...
+exclude(es_redundante(Soluciones), Soluciones, Minimales).
+
+es_redundante(Otras, Cambios) :-
+    member(Otra, Otras),
+    Otra \== Cambios,
+    subconjunto_propio(Otra, Cambios).
+
+subconjunto_propio(A, B) :-
+    length(A, La), length(B, Lb),
+    La < Lb,
+    forall(member(X, A), member(X, B)).
 
 %presentación narrativa
 mostrar_que_necesito_para(Causa) :-
     (   que_necesito_para(Causa, Cambios)
-    ->  format('~n[?] ¿Que necesitas para diagnosticar "~w"?~n~n', [Causa]),
+    ->  format('~n[?] ¿Qué necesitas para diagnosticar "~w"?~n~n', [Causa]),
         mostrar_contexto,
         nl,
         length(Cambios, N),
@@ -89,5 +100,17 @@ certeza_tras_cambios(Causa, Cambios, F) :-
         certeza_de(Causa, F),
         restaurar_todos(Pares)
     ).
-
-
+%las causas que puedo activar de un solo cambio
+sugerencias_inverso :-
+    findall(C, regla(C, _, _), CsRaw),
+    sort(CsRaw, Causas),
+    findall(Causa-Cambio,
+             ( member(Causa, Causas),
+              que_necesito_para(Causa, [Cambio]) ),
+             Candidatos),
+    (   Candidatos == []
+     ->  format('~nNinguna causa se activa con un solo cambio.~n')
+     ;   format('~n[?] Causas activables con UN solo cambio:~n~n'),
+        forall(member(Causa-cambio(S, _, _), Candidatos),
+                format('  - ~w  ← cambiando ~w~n', [Causa, S]))
+     ).

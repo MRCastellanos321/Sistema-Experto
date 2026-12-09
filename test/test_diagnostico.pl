@@ -205,4 +205,37 @@ test(guardar_y_cargar_sesion) :-
         assertion(sub_string(S, _, _, _, "Falla")),
         assertion(sub_string(S, _, _, _, "memoria ram")),
         !.
+         %razonamiento inverso (que_necesito_para)
+test(necesito_para_faltante) :-
+    interview:reiniciar_sesion,
+    assertz(sintomas:sintoma_reportado(no_enciende, si)),
+    assertz(sintomas:sintoma_reportado(no_gira_ventilador, si)),
+    que_necesito_para(fuente_de_poder, Cambios),
+    assertion(member(cambio(no_hay_luz_encendida, _, si), Cambios)),
+    !.
+
+test(necesito_para_ya_activada) :-
+    interview:reiniciar_sesion,
+    assertz(sintomas:sintoma_reportado(no_enciende, si)),
+    assertz(sintomas:sintoma_reportado(no_gira_ventilador, si)),
+    assertz(sintomas:sintoma_reportado(no_hay_luz_encendida, si)),
+    que_necesito_para(fuente_de_poder, Cambios),
+    assertion(Cambios == []),
+    !.
+
+test(necesito_para_sintoma_ausente) :-
+    interview:reiniciar_sesion,
+    assertz(sintomas:sintoma_reportado(no_enciende, si)),
+    que_necesito_para(fuente_de_poder, Cambios),
+    assertion(member(cambio(no_gira_ventilador, no_reportado, si), Cambios)),
+    !.
+
+test(necesito_para_restaura_estado) :-
+    interview:reiniciar_sesion,
+    assertz(sintomas:sintoma_reportado(no_enciende, si)),
+    que_necesito_para(fuente_de_poder, _),
+    assertion(sintomas:sintoma_reportado(no_enciende, si)),
+    assertion(\+ sintomas:sintoma_reportado(no_gira_ventilador, _)),
+    !.
+
 :- end_tests(diagnostico).
