@@ -20,13 +20,13 @@ sintoma(no_enciende) -->
 sintoma(no_enciende) -->
     articulo, [laptop], negacion, [enciende].
 sintoma(no_enciende) -->
-    articulo, [máquina], negacion, [enciende].
+    articulo, [maquina], negacion, [enciende].
 sintoma(no_enciende) -->
     articulo, [computadora], negacion, [enciende].
 sintoma(no_enciende) -->
     articulo, [laptop], negacion, [prende].
 sintoma(no_enciende) -->
-    articulo, [máquina], negacion, [prende].
+    articulo, [maquina], negacion, [prende].
 sintoma(no_enciende) -->
     articulo, [computadora], negacion, [prende].
 sintoma(no_enciende) -->
@@ -67,10 +67,32 @@ resto_oracion(Ss) -->
 % parsear_oracion(+String, -Sintomas)
 % tokeniza y aplica el DCG
 parsear_oracion(Texto, Sintomas) :-
-    atom_string(TextoAtom, Texto),
+    normalizar_texto(Texto, Normalizado),          % ← nuevo
+    atom_string(TextoAtom, Normalizado),
     atomic_list_concat(Tokens, ' ', TextoAtom),
     phrase(oracion(Sintomas), Tokens),
     Sintomas \= [].
+
+%minúsculas + quitar tildes
+normalizar_texto(Texto, Normalizado) :-
+    string_lower(Texto, Min),
+    string_codes(Min, Codes),
+    maplist(quitar_tilde, Codes, Limpios),
+    string_codes(Normalizado, Limpios).
+
+quitar_tilde(0xC1, 0x61) :- !.   % Á -> a
+quitar_tilde(0xC9, 0x65) :- !.   % É -> e
+quitar_tilde(0xCD, 0x69) :- !.   % Í -> i
+quitar_tilde(0xD3, 0x6F) :- !.   % Ó -> o
+quitar_tilde(0xDA, 0x75) :- !.   % Ú -> u
+quitar_tilde(0xE1, 0x61) :- !.   % á -> a
+quitar_tilde(0xE9, 0x65) :- !.   % é -> e
+quitar_tilde(0xED, 0x69) :- !.   % í -> i
+quitar_tilde(0xF3, 0x6F) :- !.   % ó -> o
+quitar_tilde(0xFA, 0x75) :- !.   % ú -> u
+quitar_tilde(0xD1, 0x6E) :- !.   % Ñ -> n
+quitar_tilde(0xF1, 0x6E) :- !.   % ñ -> n
+quitar_tilde(C, C).
 
 % registrar_sintomas(+Sintomas) guarda cada sintoma como 'si', sin duplicar, esto es para que en la web no se mezclen y mande basura
 registrar_sintomas(Sintomas) :-

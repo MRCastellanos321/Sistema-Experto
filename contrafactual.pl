@@ -12,8 +12,8 @@
 % y_si(+Sintoma, +NuevoValor) narrativo (imprime)
 y_si(Sintoma, NuevoValor) :-
     y_si(Sintoma, NuevoValor, Delta),
-    mostrar_contrafactual(Sintoma, NuevoValor, Delta).
-
+    mostrar_contrafactual(Sintoma, NuevoValor, Delta),
+    !.
 % y_si(+Sintoma, +NuevoValor,-Delta) estructurado testable
 y_si(Sintoma, NuevoValor, Delta) :-
     memberchk(NuevoValor, [si, no, desconocido]),
@@ -68,13 +68,13 @@ mostrar_contrafactual(Sintoma, NuevoValor, Delta) :-
     format('~n[?] ¿Y si ~w fuera "~w"?~n~n', [Sintoma, NuevoValor]),
     contexto(Sintoma, NuevoValor),
     nl,
-    findall(Cb, (member(Cb, Delta), Cb \= igual(_, _)), Reales),
+    findall(Cb, (member(Cb, Delta), Cb \= igual(_)), Reales),
     (   Reales == []
     ->  format('   Sin cambios: el diagnóstico no depende de ese síntoma~n')
     ;   forall(member(Cb, Reales), mostrar_cambio(Cb))
     ),
-    conclusion(Delta).
-
+    conclusion(Delta),
+    !.
 contexto(Sintoma, NuevoValor) :-
     (   sintomas:sintoma_reportado(Sintoma, Actual)
     ->  (   Actual == NuevoValor
@@ -84,21 +84,25 @@ contexto(Sintoma, NuevoValor) :-
     ).
 
 mostrar_cambio(aparece(C-F)) :-
-    format('   + ~w APARECE (certeza ~2f)~n', [C, F]).
+    format('   + ~w APARECE COMO POSIBILIDAD(certeza ~2f)~n', [C, F]).
+
 mostrar_cambio(desaparece(C-F)) :-
-    format('   - ~w DESAPARECE (antes ~2f)~n', [C, F]).
+    format('   - ~w DESAPARECE COMO POSIBILIDAD (antes ~2f)~n', [C, F]).
 mostrar_cambio(cambia(C-F1, F2)) :-
     format('   * ~w cambia: ~2f -> ~2f~n', [C, F1, F2]).
-
+mostrar_cambio(igual(C-F)) :-
+    format('   = ~w sin cambio (certeza ~2f)~n', [C, F]).
+mostrar_cambio(Otro) :-
+    format('   ? cambio desconocido: ~w~n', [Otro]).
 conclusion(Delta) :-
     findall(C, member(aparece(C-_),    Delta), Ap),
     findall(C, member(desaparece(C-_), Delta), De),
     (   Ap == [], De == [] -> true
     ;   format('~n   Conclusión:~n'),
-        ( Ap \= [] -> format('   - Nuevas hipótesis: ~w~n', [Ap]) ; true ),
-        ( De \= [] -> format('   - Descartadas: ~w~n', [De]) ; true )
+        (   Ap = [_|_] -> format('   - Nuevas hipótesis de posible problema: ~w~n', [Ap]) ; true ),
+        ( De = [_|_] -> format('   - Hipótesis de posible problema descartadas: ~w~n', [De]) ; true )
     ).
-
+    
 
 %y ahora qué contrafactual vale más la pena?
 sugerencias_contrafactual :-
@@ -121,7 +125,7 @@ sugerencias_contrafactual :-
             take(3, Ordenados, Top),
             format('~n[?] Los cambios más informativos serían:~n~n'),
             forall(nth1(I, Top, Sintoma-Valor-Info),
-                   format('  ~w. ~w = ~w    → cambia la certeza en ~2f~n',
+                     format('  ~w. ~w = ~w    -> variacion de certeza: ~2f~n',          
                           [I, Sintoma, Valor, Info])),
             Top = [STop-VTop-_|_],
             format('~nPrueba: ?- y_si(~w, ~w).~n', [STop, VTop])

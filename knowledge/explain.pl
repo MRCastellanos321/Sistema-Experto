@@ -24,21 +24,19 @@ explicar(Causa) :-
         forall(member(S, Soporte), format('      - ~w~n', [S]))
     ).
 
-
-explicar_por_que_no(Causa) :-
-    findall(S, falla_por_sintoma(S, Causa), Indicativos),
+ explicar_por_que_no(Causa) :-
+     findall(S, falla_por_sintoma(S, Causa), Indicativos),
     findall(S, (member(S, Indicativos), sintomas:sintoma_reportado(S, si)), Presentes),
-    findall(S, (member(S, Indicativos), \+ sintomas:sintoma_reportado(S, si)), Ausentes),
-    ( Presentes == [] ->
-        format('[?] ~w No entra al diagnóstico: ninguno de sus síntomas indicativos (~w) fue reportado.~n',
-               [Causa, Indicativos])
-    ;
-        format('[?] ~w Si entra al diagnóstico (presente: ~w).~n',
-               [Causa, Presentes])
+    findall(S, (member(S, Indicativos), \+ sintomas:sintoma_reportado(S, si)), NoConfirmados),
+    ( Presentes == []
+     -> format('[?] ~w NO esta activa: ninguno de sus sintomas requeridos fue confirmado.~n', [Causa])
+    ;  format('[?] ~w SI esta activa (confirmados: ~w).~n', [Causa, Presentes])
     ),
-    ( Ausentes == [] -> true
-    ; format('    Síntomas que lo reforzarían si aparecieran: ~w~n', [Ausentes])
+    ( NoConfirmados == []
+    -> true
+    ;  format('    Para activarla necesitarias confirmar: ~w~n', [NoConfirmados])
     ).
+
 
 
 % meta intérprete mínimo SLD con árbol de prueba

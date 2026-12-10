@@ -45,7 +45,8 @@
     mostrar_pares([], _).
     mostrar_pares([C-F|Resto], N) :-
         causa(C, Coste, Sev),
-        format('~w. ~w  [certeza: ~2f, severidad: ~w, coste: ~w]~n',
-               [N, C, F, Sev, Coste]),
+        Porcentaje is round(F * 100),
+        format('~w. ~w  [confianza: ~w%, severidad: ~w, coste estimado: ~w]~n',
+              [N, C, Porcentaje, Sev, Coste]),
         N2 is N + 1,
         mostrar_pares(Resto, N2).

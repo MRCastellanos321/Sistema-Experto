@@ -17,6 +17,7 @@
 
 :- use_module('knowledge/Sintoms').
 :- use_module('knowledge/hardware').
+:- use_module(nlp).
 
 %Lógica de tres valores
 % sintoma/1 ahora es el síntoma está confirmado como presente
@@ -30,18 +31,40 @@ sintoma_descartado(S) :-
 sintoma_desconocido(S) :-
     sintomas:sintoma_reportado(S, desconocido).
 %reguntar de forma interactiva
+
 preguntar_sintoma(S) :-
-    sintomas:sintoma_reportado(S, _), !.       
+    sintomas:sintoma_reportado(S, _), !.
 
 preguntar_sintoma(S) :-
     format('~n¿~w? (s = sí / n = no / ? = no sé): ', [S]),
-    read(Resp),
-(   Resp == s       -> assertz(sintomas:sintoma_reportado(S, si))
-;   Resp == n       -> assertz(sintomas:sintoma_reportado(S, no))
-;   Resp == '?'     -> assertz(sintomas:sintoma_reportado(S, desconocido))
-;   format('  Respuesta inválida. Usa s, n o ?.~n'),
-    preguntar_sintoma(S)
-).
+    ttyflush,
+    read_line_to_string(user_input, Linea),
+    normalizar_respuesta(Linea, Resp),
+    (   Resp == si          -> assertz(sintomas:sintoma_reportado(S, si))
+    ;   Resp == no          -> assertz(sintomas:sintoma_reportado(S, no))
+    ;   Resp == desconocido -> assertz(sintomas:sintoma_reportado(S, desconocido))
+    ;   Linea == end_of_file ->
+            format('~n  (fin de la entrada, se cancela la entrevista)~n', []),
+            fail
+    ;   format('  Respuesta inválida. Usa s, n o ?.~n'),
+        preguntar_sintoma(S)
+    ).
+
+% para evitar que el usuario tenga que poner punto
+normalizar_respuesta("s",  si) :- !.
+normalizar_respuesta("S",  si) :- !.
+normalizar_respuesta("si", si) :- !.
+normalizar_respuesta("sí", si) :- !.
+normalizar_respuesta("Si", si) :- !.
+normalizar_respuesta("Sí", si) :- !.
+normalizar_respuesta("n",  no) :- !.
+normalizar_respuesta("N",  no) :- !.
+normalizar_respuesta("no", no) :- !.
+normalizar_respuesta("No", no) :- !.
+normalizar_respuesta("?",  desconocido) :- !.
+normalizar_respuesta("x",  desconocido) :- !.
+normalizar_respuesta(_,    invalida).
+
 %entrevista completa: pregunta todos los síntomas
 entrevistar(Sintomas) :-
     findall(S, sintoma(S), Sintomas),   % del estático
@@ -100,7 +123,31 @@ resumen_respuestas :-
                ).
 
  %esto es para ayudar al usuario
-reportar_sintoma(S, V) :-
-    memberchk(V, [si, no, desconocido]),
-    retractall(sintomas:sintoma_reportado(S, _)),
-    assertz(sintomas:sintoma_reportado(S, V)).           
+ reportar_sintoma(S, V) :-
+ (   is_list(S)
+ ->  Sintomas = S
+ ;   atom(S)
+ ->  Sintomas = [S]
+ ;   string(S)
+ ->  atom_string(Atom, S),
+     (   sintoma_valido(Atom)
+     ->  Sintomas = [Atom]           % string que coincide con un átomo
+     ;   (   catch(parsear_oracion(S, Parsed), _, fail)
+         ->  Sintomas = Parsed        % lenguaje natural
+         ;   format('Error: no pude interpretar "~w"~n', [S]), fail
+         )
+     )
+ ;   format('Error: ~w no es síntoma ni texto~n', [S]), fail
+ ),
+ forall(member(S2, Sintomas),
+        ( memberchk(V, [si, no, desconocido]),
+          retractall(sintomas:sintoma_reportado(S2, _)),
+          assertz(sintomas:sintoma_reportado(S2, V))
+        )).
+
+sintoma_valido(S) :-
+ (   sintoma(S)
+ ;   regla(_, Sintomas, _), member(S, Sintomas)
+ ).
+
+      

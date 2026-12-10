@@ -2,18 +2,29 @@
     bienvenida/0,
     ayuda/0,
     ayuda/1,
-    sugerencias/0,
-    sugerencias_contrafactual/0
+    sugerencias/0
+    
 ]).
 
 :- use_module(library(lists), [member/2]).
 :- use_module(interview).
 :- use_module(certeza).
 :- use_module('knowledge/Sintoms').
+:- use_module('knowledge/hardware').
 :- use_module(contrafactual).
 
 bienvenida :-
     format('~n~n=== Sistema Experto de Diagnóstico de PC ===~n~n'),
+    format('SINTOMAS DISPONIBLES (nombres internos):~n'),
+    forall(sintoma(S), ( legible(S, T), format('  ~w  (~w)~n', [S, T]) )),
+    nl,
+    format('CAUSAS QUE DIAGNOSTICA:~n'),
+    forall(causa(C, Coste, Sev),
+           ( legible(C, T),
+             format('  ~w  (~w, severidad: ~w, coste: ~w)~n',
+                    [C, T, Sev, Coste]) )),
+    nl,
+    format('VALORES VALIDOS:  si  |  no  |  desconocido~n~n'),
     format('Puedes reportar síntomas de tres formas:~n~n'),
     format('  1) Entrevista guiada (el sistema pregunta todo):~n'),
     format('     ?- entrevistar(_).~n~n'),
@@ -26,10 +37,10 @@ bienvenida :-
     format('  ?- explicar_con_certeza(Causa).   % por qué X~n'),
     format('  ?- explicar_por_que_no(Causa).    % qué falta para confirmar~n'),
     format('  ?- y_si(Sintoma, Valor).          % explorar "¿y si...?"~n'),
-     format('  ?- diagnosticar_con_reparacion.   % qué hacer~n~n'),
+     format('  ?- diagnostico_con_reparacion.   % qué hacer~n~n'),
     format('Para más información:  ?- ayuda.~n'),
     format('Para un tema:   ?- ayuda(contrafactual).~n~n').
-    %falta contrafactual
+    
 % Indice de ayuda
 ayuda :-
     format('~n=== AYUDA — Sistema Experto de Diagnóstico de PC ===~n~n'),
@@ -119,30 +130,6 @@ sugerencias :-
     format('  ?- diagnosticar_con_reparacion.   % qué hacer~n'),
     format('  ?- ayuda.                         % índice completo~n~n').
 
-
-    sugerencias_contrafactual :-
-        diagnostico_con_certeza(Actual),
-        findall(Sintoma, sintoma(Sintoma), Sintomas),
-        findall(Delta-Informacion-Sintoma-Valor,
-                (   member(Sintoma, Sintomas),
-                    member(Valor, [si, no, desconocido]),
-                    \+ current_valor(Sintoma, Valor),     % solo cambios reales
-                    y_si_delta_silencioso(Sintoma, Valor, Delta),
-                    informacion_total(Actual, Delta, Informacion)
-                ),
-                Candidatos),
-        predsort(por_info_desc, Candidatos, Ordenados),
-        (   Ordenados = []
-        ->  format('~nNo hay cambios informativos posibles: ya reportaste todo~n')
-        ;   length(Ordenados, Total),
-            Take is min(3, Total),
-            length(Top, Take), append(Top, _, Ordenados),
-            format('~n[?] Los cambios más informativos serían:~n~n'),
-            forall(nth1(I, Top, _-Info-Sintoma-Valor),
-                   format('  ~w. ~w = ~w    → cambia la certeza en ~2f~n',
-                          [I, Sintoma, Valor, Info]))
-        ).
-    
     current_valor(S, V) :- sintomas:sintoma_reportado(S, V).
     y_si_delta_silencioso(S, V, Delta) :-
         catch(y_si(S, V, Delta), _, fail).
@@ -156,3 +143,7 @@ sugerencias :-
         sum_list(Ds, Info).
     
     por_info_desc(Orden, _-I1-_-_, _-I2-_-_) :- compare(Orden, I2, I1).
+
+    legible(Atomo, Texto) :-
+        atomic_list_concat(Partes, '_', Atomo),
+        atomic_list_concat(Partes, ' ', Texto).

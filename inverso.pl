@@ -3,7 +3,7 @@
 :- module(inverso, [
     que_necesito_para/2,
     mostrar_que_necesito_para/1,
-    sugerencias_contrafactual/0
+    sugerencias_inverso/0
 ]).
 
 :- use_module(certeza).
@@ -14,12 +14,14 @@
 % de causa con certeza >= umbral para q se obtenga
 que_necesito_para(Causa, Cambios) :-
     findall(CambiosPropuesta,
-            ( propuesta(Causa, CambiosPropuesta),
-              verificar_propuesta(Causa, CambiosPropuesta) ),
+             ( propuesta(Causa, CambiosPropuesta),
+                verificar_propuesta(Causa, CambiosPropuesta) ),
             Soluciones),
-    minimales(Soluciones, Cambios).
-
-
+    minimales(Soluciones, Minimales),
+    (   Minimales = [Mejor|_]
+    ->  Cambios = Mejor
+    ;   Cambios = []
+    ).
 %para cada regla de causa la propuesta es todos sus síntomas en si y si alguno ya está en si, no se incluye.
 propuesta(Causa, Cambios) :-
     regla(Causa, SintomasReq, _),
@@ -75,12 +77,18 @@ mostrar_que_necesito_para(Causa) :-
     ->  format('~n[?] ¿Qué necesitas para diagnosticar "~w"?~n~n', [Causa]),
         mostrar_contexto,
         nl,
-        length(Cambios, N),
+    (   Cambios == []
+    ->  format('   Ya esta activa: no requiere cambios.~n')
+    ;   length(Cambios, N),
         format('   Cambios mínimos necesarios (~w):~n', [N]),
         forall(nth1(I, Cambios, cambio(S, Actual, Nuevo)),
-               format('     ~w. ~w: ~w -> ~w~n', [I, S, Actual, Nuevo])),
-        certeza_tras_cambios(Causa, Cambios, F),
-        format('~n   Certeza resultante: ~2f~n', [F])
+               format('     ~w. ~w: ~w -> ~w~n', [I, S, Actual, Nuevo]))
+    ),
+    certeza_tras_cambios(Causa, Cambios, F),
+    (   Cambios == []
+    ->  format('~n   Certeza actual: ~2f~n', [F])
+    ;   format('~n   Certeza resultante: ~2f~n', [F])
+    )  
     ;   format('~n[?] Causa "~w" no tiene reglas definidas~n', [Causa])
     ).
 
@@ -110,7 +118,7 @@ sugerencias_inverso :-
              Candidatos),
     (   Candidatos == []
      ->  format('~nNinguna causa se activa con un solo cambio.~n')
-     ;   format('~n[?] Causas activables con UN solo cambio:~n~n'),
-        forall(member(Causa-cambio(S, _, _), Candidatos),
-                format('  - ~w  ← cambiando ~w~n', [Causa, S]))
+     ;   format('~n[?] Causas activables con un solo cambio:~n~n'),
+        forall(member(Causa-cambio(S, Actual, Nuevo), Candidatos),
+        format('  - ~w  <- ~w: ~w -> ~w~n', [Causa, S, Actual, Nuevo]))
      ).
