@@ -107,6 +107,16 @@ ayuda(ejemplo) :-
     format('?- diagnosticar_con_reparacion.~n'),
     format('?- guardar_sesion.~n~n').
 
+ayuda(contrafactual) :-
+    format('~n=== Contrafactual: "¿y si...?" ===~n~n'),
+    format('Pregunta: si un sintoma fuera distinto, cambiaria el diagnostico?~n~n'),
+    format('  y_si(Sintoma, Valor).          % version narrativa (imprime)~n'),
+    format('  y_si(Sintoma, Valor, Delta).   % version estructurada (testable)~n'),
+    format('  sugerencias_contrafactual.     % que cambios valen mas la pena~n~n'),
+    format('Valores: si | no | desconocido~n~n'),
+    format('El sistema restaura el estado original al terminar~n'),
+    format('No modifica la sesion~n~n').
+
  ayuda(inverso) :-
     format('~n=== Razonamiento inverso ===~n~n'),
     format('Dado un diagnóstico objetivo, muestra qué síntomas~n'),
@@ -127,22 +137,12 @@ sugerencias :-
     format('  ?- mostrar_ranking_certeza.       % ver diagnóstico~n'),
     format('  ?- explicar_con_certeza(Causa).   % por qué~n'),
     format('  ?- y_si(Sintoma, Valor).          % explorar escenario~n'),
-    format('  ?- diagnosticar_con_reparacion.   % qué hacer~n'),
+    format('  ?- diagnostico_con_reparacion.   % qué hacer~n'),
     format('  ?- ayuda.                         % índice completo~n~n').
 
     current_valor(S, V) :- sintomas:sintoma_reportado(S, V).
     y_si_delta_silencioso(S, V, Delta) :-
         catch(y_si(S, V, Delta), _, fail).
-    informacion_total(Actual, Delta, Info) :-
-        findall(D, (member(C-F, Actual),
-                    (   member(desaparece(C-F2), Delta), F2 = F -> D is F
-                    ;   member(aparece(C-F2), Delta), F2 = F     -> D is F
-                    ;   member(cambia(C-_, F2), Delta)            -> D is abs(F - F2)
-                    ;   D = 0.0 )),
-               Ds),
-        sum_list(Ds, Info).
-    
-    por_info_desc(Orden, _-I1-_-_, _-I2-_-_) :- compare(Orden, I2, I1).
 
     legible(Atomo, Texto) :-
         atomic_list_concat(Partes, '_', Atomo),
