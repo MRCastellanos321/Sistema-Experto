@@ -205,7 +205,48 @@ test(guardar_y_cargar_sesion) :-
         assertion(sub_string(S, _, _, _, "Falla")),
         assertion(sub_string(S, _, _, _, "memoria ram")),
         !.
-         %razonamiento inverso (que_necesito_para)
+
+
+%contrafactual
+
+test(contrafactual_quita_causa) :-
+    interview:reiniciar_sesion,
+    assertz(sintomas:sintoma_reportado(no_enciende, si)),
+    assertz(sintomas:sintoma_reportado(no_gira_ventilador, si)),
+    assertz(sintomas:sintoma_reportado(no_hay_luz_encendida, si)),
+    y_si(no_gira_ventilador, no, Delta),
+    assertion(member(desaparece(fuente_de_poder-_), Delta)),
+    !.
+
+test(contrafactual_agrega_causa) :-
+    interview:reiniciar_sesion,
+    assertz(sintomas:sintoma_reportado(enciende_pero_no_da_video, si)),
+    y_si(no_enciende, si, Delta),
+    assertion(member(aparece(cable_de_poder-_), Delta)),
+    !.
+
+test(contrafactual_sin_cambio) :-
+    interview:reiniciar_sesion,
+    assertz(sintomas:sintoma_reportado(no_enciende, si)),
+    y_si(no_enciende, si, Delta),
+    assertion(\+ member(desaparece(_, _), Delta)),
+    assertion(\+ member(aparece(_, _), Delta)),
+    !.
+
+test(contrafactual_restaura_estado) :-
+    interview:reiniciar_sesion,
+    assertz(sintomas:sintoma_reportado(no_enciende, si)),
+    y_si(no_enciende, no, _),
+    assertion(sintomas:sintoma_reportado(no_enciende, si)),
+    !.
+
+test(contrafactual_sintoma_ausente) :-
+    interview:reiniciar_sesion,
+    assertz(sintomas:sintoma_reportado(no_enciende, si)),
+    y_si(no_gira_ventilador, si, _),
+    assertion(\+ sintomas:sintoma_reportado(no_gira_ventilador, _)),
+    !.
+%razonamiento inverso (que_necesito_para)
 test(necesito_para_faltante) :-
     interview:reiniciar_sesion,
     assertz(sintomas:sintoma_reportado(no_enciende, si)),
